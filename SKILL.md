@@ -5,7 +5,7 @@ description: Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) när anvä
 
 # Travanalys
 
-Utgå från Expressens rank som användaren klistrar in eller bifogar. Justera den med färsk data från ATG. Peka ut den troligaste vinnaren i varje avdelning och visa var spelarna verkar ha fel. Svara på svenska.
+Väg ihop Expressens rank, som användaren klistrar in eller bifogar, med färsk data från ATG. Peka ut den troligaste vinnaren i varje avdelning med marknaden som grund, och visa var ranken och hästens egenskaper talar emot spelarna. Svara på svenska.
 
 ## 1. Läs in ranken
 
@@ -41,6 +41,18 @@ Saknas något, skriv det. Fyll aldrig i siffror ur minnet eller genom gissning.
 
 Ta bort strukna hästar först. Räkna i Python.
 
+Räkna fram två tal per häst och blanda inte ihop dem.
+
+### Vinstchans: vem vinner troligast?
+
+Marknaden är grunden. I backtesten i `fleeri91/trav-ranker` (2 400 lopp) fick marknaden vikten 0,85, och övriga faktorer tillförde inget mätbart utöver den.
+
+1. Räkna 1/vinnarodds för varje häst och normalisera till 100 procent. Saknas odds för någon häst, eller är vinnarspelet tunt (till exempel flera odds på 99,99), använd spelprocenten för hela loppet och skriv det.
+2. Multiplicera med rankfaktorn: Expressens etta 1,15, tvåa 1,08, trea 1,03, fyra till sexa 1,00, övriga 0,93. Hästar i samma grupp utan inbördes ordning får gruppens medelvärde.
+3. Normalisera igen.
+
+### Egen bedömning: utan marknaden
+
 **Grundvärde från ranken:** 1:a 30, 2:a 20, 3:a 14, 4:a 10, 5:a 8, 6:a 6, 7:a 4, 8:a 3, övriga 2. Hästar i samma grupp utan inbördes ordning får gruppens medelvärde. Flytta upp hästarna när någon stryks.
 
 **Multiplicera med faktorer.** 1,0 är neutralt och används alltid när data saknas:
@@ -53,35 +65,36 @@ Ta bort strukna hästar först. Räkna i Python.
 | Spår och distans | 0,85-1,15 | Spår, startmetod och tillägg ihop. Räkna om läget efter strykningar. Tillägg är inte automatiskt en nackdel, för de hästarna har ofta bäst klass. |
 | Kusk och tränare | 0,95-1,08 | Kuskbyte till eller från en toppkusk. |
 | Utrustning | 0,95-1,05 | Verkligt byte av skor eller vagn. Går alla med skor på vintern är "ändrat" oftast ingen signal. |
-| Trend | 0,95-1,08 | Tydlig rörelse i spelprocent som vinnaroddsen bekräftar. |
 
 Håll den samlade faktorn mellan 0,5 och 2,0. Normalisera så att loppet summerar till 100 procent.
 
-Bedöm egenskaperna innan du tittar på spelprocenten. Spelprocent och odds ska inte ingå i vinstchansen annat än genom trendfaktorn, annars pekar analysen bara ut favoriten. Räkna inte samma uppgift två gånger. Expressen har troligen redan vägt in form och spår, så gå bara långt från 1,0 när något är nytt eller sticker ut.
+Odds, spelprocent och trend får inte ingå här. Annars jämförs marknaden med sig själv i nästa steg. Räkna inte samma uppgift två gånger. Expressen har troligen redan vägt in form och spår, så gå bara långt från 1,0 när något är nytt eller sticker ut.
 
 ## 4. Jämför med spelarna
 
-- **Värde** = egen vinstchans minus spelprocent, i procentenheter.
+- **Värde** = egen bedömning minus spelprocent, i procentenheter. Det är en hypotes att pröva, inte ett bevisat övertag: marknaden har träffat bättre än egna faktorer i backtesten.
 - **Trend** visas i procentenheter. En stor ökning från låg nivå är intressantare än samma ökning hos en storfavorit.
 - Går spelprocent och vinnarodds åt olika håll, skriv det. Tidigt i spelet är potterna små och siffrorna hoppar, så ge dem låg tilltro. Odds på 99,99 betyder oftast att nästan inget är spelat.
 - Jämför med tidigare siffror i chatten om omgången redan analyserats, och börja med det som ändrats.
 
 **Etiketter:**
-- Spik: minst 40 procent egen chans och minst 15 procentenheter före tvåan. Omgången får sakna spik.
-- Värdehäst: minst 5 procentenheters värde och minst 8 procent egen chans.
-- Överspelad: minst 10 procentenheter fler spelar hästen än den egna chansen motiverar.
+- Spik: minst 40 procent vinstchans och minst 15 procentenheter före tvåan. Omgången får sakna spik.
+- Värdehäst: minst 5 procentenheters värde och minst 8 procent i egen bedömning.
+- Överspelad: minst 10 procentenheter fler spelar hästen än den egna bedömningen motiverar.
 
 ## 5. Svara
 
 Börja med omgång, datans klockslag och en översikt:
 
-| Avd | Troligaste vinnare | Chans | Spelad | Trend | Expressen | Största hotet | Värdehäst |
+| Avd | Troligaste vinnare | Vinstchans | Spelad | Trend | Expressen | Största hotet | Värdehäst |
 |---|---|---|---|---|---|---|---|
 
-Skriv sedan två till tre meningar per avdelning: varför hästen vinner, vad som kan fälla den, och varför bedömningen avviker från Expressen om den gör det. Avsluta med bästa spik, bästa värde, strykningar, öppnaste avdelningen och vad som saknades i datan.
+Skriv sedan två till tre meningar per avdelning: varför hästen vinner, vad som kan fälla den, och varför förstavalet avviker från Expressens etta om det gör det. Avsluta med bästa spik, bästa värde, strykningar, öppnaste avdelningen och vad som saknades i datan.
 
-Var rak med osäkerheten. Vikterna är startvärden som inte har testats mot historiska lopp, och ingen modell hittar vinnaren i varje lopp. Lova inte vinst. Föreslå inte insatser. Föreslå en ny körning närmare start när spelet är tunt.
+Var rak med osäkerheten. Rankfaktorerna och den egna bedömningens vikter är startvärden som inte har testats mot historiska lopp, och ingen modell hittar vinnaren i varje lopp. Lova inte vinst. Föreslå inte insatser. Föreslå en ny körning närmare start när spelet är tunt.
 
 ## 6. Efter omgången
 
 När användaren vill följa upp, hämta resultaten från loppadresserna. Jämför analysens förstaval, Expressens etta och spelfavoriten: antal vinnare och vinnarens plats i respektive rank. Förklara varje vinnare med data, och skilj fakta från tolkning. Finns inget loppreferat vet du inte hur loppet kördes. Föreslå ändrade vikter först när flera omgångar pekar åt samma håll, inte efter en enda.
+
+**Logga varje omgång** så att Expressens värde går att mäta. När filer kan sparas, lägg till en rad per häst i `logg/omgangar.csv` före start: `lopp_id, startnummer, expressen_rank, vinnarodds, spelprocent, vinstchans, egen_bedomning, datans_klockslag`. Fyll i `placering` efteråt, och ändra aldrig siffrorna från före start. Mappen `logg/` ska inte publiceras, eftersom ranken är Expressens material.
