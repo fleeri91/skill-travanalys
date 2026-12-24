@@ -1,100 +1,144 @@
 ---
 name: travanalys
-description: Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) när användaren ger Expressens rank eller ber om vinnare, spik eller värde. Väger ranken mot färska odds, spelprocent och trender från ATG.
+description: Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) eller ett enskilt lopp hos ATG när användaren ber om vinnare, spik, ranking eller värde, eller ger Expressens rank. Räknar vinstchans med en testad modell och färska odds, spelprocent och trender.
 ---
 
 # Travanalys
 
-Väg ihop Expressens rank, som användaren klistrar in eller bifogar, med färsk data från ATG. Peka ut den troligaste vinnaren i varje avdelning med marknaden som grund, och visa var ranken och hästens egenskaper talar emot spelarna. Svara på svenska.
+Ranka hästarna i varje lopp med modellen i `scripts/travmodell.js` och färsk data från ATG. Visa Expressens rank och en bedömning av vem som tar ledningen bredvid modellens siffror. Svara på svenska.
 
-## 1. Läs in ranken
+Modellen är skattad på 15 069 svenska lopp. Räkna alltid med skriptet. Uppskatta inte vinstchanser i huvudet och ändra inte vikterna.
+
+## 1. Läs in Expressens rank
 
 - Ta fram spelform, datum, bana och rangordning per avdelning. Behåll grupper (A/B/C) om ranken är uppdelad så.
-- Saknas ranken: be om den. Vill användaren köra ändå, gör analysen utan rank och skriv det överst.
+- Saknas ranken: kör ändå och skriv att den saknas. Den behövs inte för modellen.
 - Hitta aldrig på en rank. Är en siffra i en bild oläslig, fråga om just den.
-- Matcha på både startnummer och hästnamn. Stämmer de inte överens med ATG är det troligen fel omgång: stanna och fråga.
+- Matcha på både startnummer och hästnamn. Stämmer de inte med ATG är det troligen fel omgång: stanna och fråga.
 
-## 2. Hämta färsk ATG-data
+## 2. Hämta data
 
-Hämta om allt som rör sig (odds, spelprocent, trend, strykningar) vid varje analys, även om det redan hämtats i samma chatt.
+Hämta om odds, spelprocent, trend, strykningar och kuskar vid varje analys, även om de redan finns i chatten.
 
-**Hitta omgången:** `https://www.atg.se/services/racinginfo/v1/api/calendar/day/ÅÅÅÅ-MM-DD`. Under `games` finns spelets id och loppens id, till exempel `V75_2026-12-26_5_5` och `2026-12-26_5_5` (datum_bana_lopp). Avdelning 1 är första loppet i listan, inte lopp 1 på banan.
+**Hitta omgången:** `https://www.atg.se/services/racinginfo/v1/api/calendar/day/ÅÅÅÅ-MM-DD`. Under `games` finns spelets id (`V75_2026-12-26_5_5`) och loppens id (`2026-12-26_5_5`, alltså datum_bana_lopp). Avdelning 1 är första loppet i listan, inte lopp 1 på banan.
 
-**Odds, spelprocent och trend, i första hand via webbläsare:**
-1. Öppna `https://www.atg.se/spel/ÅÅÅÅ-MM-DD/V75/banans-namn/avd/1`, med rätt spelform, bana och avdelning.
-2. Välj "Endast nödvändiga" om cookierutan visas.
-3. Ta en skärmbild av hela sidan. Den räcker oftast för en hel avdelning och är mycket lättare än textutdraget. Är en siffra otydlig, förstora tabellen eller läs den som text.
-4. Läs av V75%, TREND%, V-ODDS, SKOR, VAGN, tipskommentar och strykningar. Notera klockslaget vid "Omsättning" längst ner.
-5. Gör samma sak för varje avdelning.
+Logga aldrig in på ATG, lägg aldrig spel och klicka inte på "Spela".
 
-Logga aldrig in, lägg aldrig spel och klicka inte på "Spela".
+### Väg A: Claude in Chrome (bäst)
 
-**Form, rekord och statistik:** `https://www.atg.se/services/racinginfo/v1/api/races/LOPP-ID/extended`. Hämta per häst: de senaste starterna (datum, bana, placering, km-tid, distans, startmetod, odds, galopp), rekord, intjänade pengar, årets starter och segrar, kuskens och tränarens segerprocent, spår och distans inklusive tillägg.
+Använd den när ett verktyg som kör JavaScript i användarens Chrome finns.
 
-**Reserv utan webbläsare:** `https://www.atg.se/services/racinginfo/v1/api/games/SPEL-ID`. Fälten per start är `pools.V75.betDistribution` (delas med 100 ger procent), `pools.V75.trend` (gånger 100 ger procentenheter), `pools.vinnare.odds` (delas med 100) och `scratched`. Byt V75 mot aktuell spelform. Svaret är långt, så läs vidare med offset tills alla lopp är med.
+1. Öppna en flik på kalenderadressen ovan. Fliken måste ligga på www.atg.se.
+2. Kör hela innehållet i `scripts/travmodell.js` i fliken.
+3. Kör ett lopp i taget:
+   ```js
+   await travmodell.hamta('2026-12-26_5_5', 'V75_2026-12-26_5_5', { 4: { expressen: 1, ledningschans: 'hög' } })
+   ```
+   Det tredje argumentet är frivilligt och har startnummer som nyckel. Returnera objektet, inte en lång textsträng, eftersom långa strängar kan klippas.
+4. Tipskommentarerna finns inte i API:et. Läs dem på spelsidan (väg B, steg 1).
 
-**Kontrollera färskheten:** webbhämtning kan ge en sparad kopia. Läs `retrieved_at` och räkna om från UTC till svensk tid. Är spelsiffrorna äldre än en timme och webbläsaren fungerar, använd webbläsaren. Annars ange datans ålder tydligt.
+### Väg B: annan webbläsare eller webbhämtning
 
-Saknas något, skriv det. Fyll aldrig i siffror ur minnet eller genom gissning.
+1. **Spelsidan:** öppna `https://www.atg.se/spel/ÅÅÅÅ-MM-DD/V75/banans-namn/avd/1` och välj "Endast nödvändiga" om cookierutan visas. Ta en skärmbild av hela sidan. Läs av kusk, spelprocent, TREND%, V-ODDS, tipskommentar och strykningar, och klockslaget vid "Omsättning". Upprepa för varje avdelning.
+2. **Hästarnas data:** hämta `https://www.atg.se/services/racinginfo/v1/api/races/LOPP-ID/extended` och be om råvärdena till fälten nedan.
+3. Skriv en JSON-fil och kör `node scripts/travmodell.js lopp.json`. Flera lopp läggs i `{"lopp_lista": [ ... ]}`.
 
-## 3. Räkna fram vinstchans
+```json
+{"lopp": {"id": "2026-12-26_5_5", "namn": "loppets fullständiga namn", "datum": "2026-12-26",
+          "distans": 2140, "startmetod": "auto", "forstapris": 300000, "monte": false, "utomlands": false},
+ "hastar": [{"nr": 1, "spar": 1, "tillagg": 0, "hast": "Namn", "kusk": "Namn",
+   "odds": 16.98, "spelprocent": 1, "trend": -0.32, "alder": 5, "kon": "sto",
+   "starter": 54, "segrar": 2, "intjanatPerStart": 6611, "rekordSek": 71.8,
+   "kuskVinst": 0.02, "tranareVinst": 0.03,
+   "barfota": false, "skobyte": false, "sulkybyte": false, "kuskbyte": false,
+   "senaste": [{"datum": "2026-12-08", "plac": 8, "galopp": false, "disk": false, "forstapris": 40000}],
+   "expressen": 3, "ledningschans": "medel", "struken": false}]}
+```
 
-Ta bort strukna hästar först. Räkna i Python.
+Så fylls fälten i:
 
-Räkna fram två tal per häst och blanda inte ihop dem.
+- **Belopp i kronor.** `earningsPerStart` och `firstPrize` i API:et är i ören: dela med 100. Loppets förstapris är första talet i `prize`, redan i kronor.
+- `namn` måste vara fullständigt, eftersom "STL", "Spårtrappa" och "Monté" läses ur det.
+- `startmetod` är `auto` eller `volte`. `tillagg` är hästens distans minus loppets grunddistans.
+- `rekordSek` är bästa rekordet med samma startmetod, i sekunder per kilometer (1.11,8 blir 71.8).
+- `kuskVinst` och `tranareVinst` är årets segrar delat med starter, som andel. Har kusken färre än 30 starter i år, eller tränaren färre än 20, används förra året.
+- `senaste` är de fem senaste starterna, utan strykningar och kvallopp. `plac` 0 betyder oplacerad, och `null` används vid galopp eller diskning utan placering.
+- `kon` är `hingst`, `valack` eller `sto`. `barfota` betyder utan skor både fram och bak.
+- Saknas ett värde: skriv `null`. Skriptet ersätter det med loppets medel och listar det under `saknas`. Gissa aldrig.
+- Har kusken ändrats sedan datan hämtades, använd den kusk som står på spelsidan och hens statistik.
 
-### Vinstchans: vem vinner troligast?
+**Kontrollera färskheten.** Webbhämtning kan ge en sparad kopia. Läs `retrieved_at` och räkna om från UTC till svensk tid. Hästarnas historik får vara några timmar gammal, men odds, spelprocent, strykningar och kuskar ska komma från webbläsaren när den fungerar. Ange annars datans ålder.
 
-Marknaden är grunden. I backtesten i `fleeri91/trav-ranker` (2 400 lopp) fick marknaden vikten 0,85, och övriga faktorer tillförde inget mätbart utöver den.
+## 3. Bedöm ledningschansen
 
-1. Räkna 1/vinnarodds för varje häst och normalisera till 100 procent. Saknas odds för någon häst, eller är vinnarspelet tunt (till exempel flera odds på 99,99), använd spelprocenten för hela loppet och skriv det.
-2. Multiplicera med rankfaktorn: Expressens etta 1,15, tvåa 1,08, trea 1,03, fyra till sexa 1,00, övriga 0,93. Hästar i samma grupp utan inbördes ordning får gruppens medelvärde.
-3. Normalisera igen.
+Ungefär 45 procent av autoloppen över kort- och medeldistans vinns från ledningen, mot 15 procent från dödens och 7 procent från rygg ledaren. Bedöm därför varje häst som **hög**, **medel** eller **låg**:
 
-### Egen bedömning: utan marknaden
+- **Spår:** i autostart är spår 1–5 bra utgångslägen, spår 6–8 svårare, och bakspår (9 och uppåt) nästan alltid låg. I voltstart gynnas innerspår och springspår (6 och 7). Tillägg ger låg.
+- **Startsnabbhet:** tipskommentarer som "snabb ut", "kan öppna" och "vunnit från täten".
+- **Taktik:** en favorit med innerspår släpper sällan. En häst som "söker rygg" vill inte leda.
 
-**Grundvärde från ranken:** 1:a 30, 2:a 20, 3:a 14, 4:a 10, 5:a 8, 6:a 6, 7:a 4, 8:a 3, övriga 2. Hästar i samma grupp utan inbördes ordning får gruppens medelvärde. Flytta upp hästarna när någon stryks.
+Högst två hästar per lopp får hög. Saknas uppgifter, skriv "okänd". Är två eller fler snabba hästar troliga i samma lopp, nämn risken för tempo, som gynnar hästar bakifrån.
 
-**Multiplicera med faktorer.** 1,0 är neutralt och används alltid när data saknas:
+Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret räknas redan i modellen, och bra hästar tar ledningen oftare, så effekten skulle annars räknas dubbelt. Använd den för att förklara lopp och välja mellan jämna hästar.
 
-| Faktor | Intervall | Titta på |
-|---|---|---|
-| Klass | 0,80-1,25 | Motståndet i de senaste starterna. Höga odds då och låga nu tyder på lättare motstånd. Jämför intjänade pengar och rekord för samma startmetod och distans. |
-| Form | 0,80-1,20 | Placeringar och tider ihop med motståndet. Segerprocent ensam räcker inte. Lång frånvaro sänker. |
-| Galopprisk | 0,70-1,00 | Galopper och diskningar i de senaste starterna. Väger tyngre i voltstart. |
-| Spår och distans | 0,85-1,15 | Spår, startmetod och tillägg ihop. Räkna om läget efter strykningar. Tillägg är inte automatiskt en nackdel, för de hästarna har ofta bäst klass. |
-| Kusk och tränare | 0,95-1,08 | Kuskbyte till eller från en toppkusk. |
-| Utrustning | 0,95-1,05 | Verkligt byte av skor eller vagn. Går alla med skor på vintern är "ändrat" oftast ingen signal. |
+## 4. Tolka resultatet
 
-Håll den samlade faktorn mellan 0,5 och 2,0. Normalisera så att loppet summerar till 100 procent.
-
-Odds, spelprocent och trend får inte ingå här. Annars jämförs marknaden med sig själv i nästa steg. Räkna inte samma uppgift två gånger. Expressen har troligen redan vägt in form och spår, så gå bara långt från 1,0 när något är nytt eller sticker ut.
-
-## 4. Jämför med spelarna
-
-- **Värde** = egen bedömning minus spelprocent, i procentenheter. Det är en hypotes att pröva, inte ett bevisat övertag: marknaden har träffat bättre än egna faktorer i backtesten.
-- **Trend** visas i procentenheter. En stor ökning från låg nivå är intressantare än samma ökning hos en storfavorit.
-- Går spelprocent och vinnarodds åt olika håll, skriv det. Tidigt i spelet är potterna små och siffrorna hoppar, så ge dem låg tilltro. Odds på 99,99 betyder oftast att nästan inget är spelat.
-- Jämför med tidigare siffror i chatten om omgången redan analyserats, och börja med det som ändrats.
+| Fält | Betydelse |
+|---|---|
+| `vinstchans` | Marknaden justerad med det som den historiskt har felvärderat. Bästa skattningen, och den som rankar. |
+| `formchans` | Samma modell utan marknaden. En oberoende bedömning av hästen. |
+| `marknad` | Om `vinnarodds` eller `spelprocent` användes. Skriptet byter till spelprocent när vinnarspelet är tunt. Vikterna är skattade på slutodds, så siffran är då osäkrare. |
+| `spelvarde` | Vinstchans minus spelprocent, i procentenheter |
+| `oddsvarde` | Vinstchans gånger odds. Över 1,0 tyder på en underspelad häst. |
+| `plus`, `minus` | Det som drar mest upp och ner jämfört med fältet |
+| `varningar` | Ska alltid återges i svaret |
 
 **Etiketter:**
-- Spik: minst 40 procent vinstchans och minst 15 procentenheter före tvåan. Omgången får sakna spik.
-- Värdehäst: minst 5 procentenheters värde och minst 8 procent i egen bedömning.
-- Överspelad: minst 10 procentenheter fler spelar hästen än den egna bedömningen motiverar.
+- **Spik:** minst 40 procent vinstchans och minst 15 procentenheter före tvåan. Omgången får sakna spik.
+- **Värdehäst:** minst 5 procent vinstchans, och `oddsvarde` minst 1,10 eller `spelvarde` minst 3. Kräver att `marknad` är `vinnarodds`.
+- **Bevaka:** `formchans` minst 10 procentenheter över spelprocenten. Modellen gillar hästen, men marknaden håller inte med, och marknaden har oftast rätt.
+
+**Expressens rank** ingår inte i vinstchansen. En tipsterrank kan träffa bra på egen hand men ändå inte tillföra något utöver oddsen. Visa den bredvid och lyft fram lopp där Expressens etta inte är modellens etta. Räkna in den först när loggen har visat att den hjälper.
+
+**Trenden** ingår inte heller. Nämn den vid tydliga rörelser.
+
+### Vad som väger tyngst
+
+1. Oddsen
+2. Klass: intjänat per start och segerprocent
+3. Spår, startmetod och tillägg
+4. Tränarens och kuskens segerprocent
+5. Form i de senaste starterna
+6. Klassbyte
+7. Rekord, skor, ålder och kön
+
+**STL och vanliga lopp** har egna vikter, och skriptet väljer själv. I STL väger form och klassbyte tyngre, medan rekord säger lite. Seger senast betyder mindre i STL. I voltstart vann hästar med 20 meters tillägg 4,8 procent, mot väntade 7,2.
+
+**Skor:** från 1 december till och med februari måste alla hästar i Sverige gå med skor. Skriptet stänger då av skofaktorerna. Presentera inte ett skobyte som en signal under den tiden. Sätt `utomlands` till true för banor utanför Sverige.
+
+**Spårtrappa:** spåren delas ut efter intjänade pengar, så de bästa hästarna står ofta ytterst. Tolka "dåligt spår" försiktigt.
 
 ## 5. Svara
 
 Börja med omgång, datans klockslag och en översikt:
 
-| Avd | Troligaste vinnare | Vinstchans | Spelad | Trend | Expressen | Största hotet | Värdehäst |
-|---|---|---|---|---|---|---|---|
+| Avd | Troligaste vinnare | Vinstchans | Spelad | Trend | Expressen | Ledning | Största hotet | Värdehäst |
+|---|---|---|---|---|---|---|---|---|
 
-Skriv sedan två till tre meningar per avdelning: varför hästen vinner, vad som kan fälla den, och varför förstavalet avviker från Expressens etta om det gör det. Avsluta med bästa spik, bästa värde, strykningar, öppnaste avdelningen och vad som saknades i datan.
+Skriv sedan två till tre meningar per avdelning: varför hästen vinner, vad som kan fälla den och hur loppet troligen körs. Ange om det är STL eller ett vanligt lopp. Avsluta med bästa spik, bästa värde, strykningar, öppnaste avdelningen, varningar och vad som saknades i datan.
 
-Var rak med osäkerheten. Rankfaktorerna och den egna bedömningens vikter är startvärden som inte har testats mot historiska lopp, och ingen modell hittar vinnaren i varje lopp. Lova inte vinst. Föreslå inte insatser. Föreslå en ny körning närmare start när spelet är tunt.
+Har omgången analyserats tidigare i chatten, börja med det som har ändrats.
 
-## 6. Efter omgången
+**Var rak med osäkerheten.** På lopp som modellen inte tränats på vann dess etta 37,6 procent i STL, mot 35,4 för favoriten. I vanliga lopp var det lika, 40,7 procent. Övertaget är alltså litet. Lova inte vinst och föreslå inte insatser. Föreslå en ny körning nära start när spelet är tunt.
 
-När användaren vill följa upp, hämta resultaten från loppadresserna. Jämför analysens förstaval, Expressens etta och spelfavoriten: antal vinnare och vinnarens plats i respektive rank. Förklara varje vinnare med data, och skilj fakta från tolkning. Finns inget loppreferat vet du inte hur loppet kördes. Föreslå ändrade vikter först när flera omgångar pekar åt samma håll, inte efter en enda.
+## 6. Logga och följ upp
 
-**Logga varje omgång** så att Expressens värde går att mäta. När filer kan sparas, lägg till en rad per häst i `logg/omgangar.csv` före start: `lopp_id, startnummer, expressen_rank, vinnarodds, spelprocent, vinstchans, egen_bedomning, datans_klockslag`. Fyll i `placering` efteråt, och ändra aldrig siffrorna från före start. Mappen `logg/` ska inte publiceras, eftersom ranken är Expressens material.
+När filer kan sparas, lägg före start till en rad per häst i `logg/omgangar.csv`:
+
+`lopp_id, startnummer, typ, datans_klockslag, marknad, vinnarodds, spelprocent, trend, vinstchans, formchans, expressen_rank, ledningschans, placering`
+
+Fyll i `placering` efteråt och ändra aldrig siffrorna från före start. Publicera inte mappen, eftersom ranken är Expressens material. Går det inte att spara filer, ge användaren raderna som en CSV-fil.
+
+När användaren vill följa upp, hämta resultaten och jämför modellens etta, Expressens etta och spelfavoriten: antal vinnare och vinnarens plats i respektive rank. Skilj fakta från tolkning. Utan loppreferat vet du inte hur loppet kördes.
+
+Dra inga slutsatser om Expressens rank eller ledningschansen från några få omgångar. Det behövs flera hundra lopp, gärna 500–1 000, innan de kan räknas in i modellen.
