@@ -24,12 +24,22 @@ const POST = {"O|auto|1":-0.2,"O|auto|2":-0.01,"O|auto|3":0.05,"O|auto|4":0.26,"
   "S|auto|1":0.16,"S|auto|2":0.05,"S|auto|3":0.13,"S|auto|4":0.28,"S|auto|5":0.31,"S|auto|6":0.03,"S|auto|7":-0.09,"S|auto|8":-0.35,"S|auto|9":-0.29,"S|auto|10":-0.27,"S|auto|11":-0.25,"S|auto|12":-0.39,
   "S|volte|1":0.55,"S|volte|2":-0.01,"S|volte|3":-0.05,"S|volte|4":-0.16,"S|volte|5":-0.15,"S|volte|6":0.64,"S|volte|7":0.12,"S|volte|8":0,"S|volte|9":0.01,
   "S|volte|h1":-0.21,"S|volte|h2":-0.18,"S|volte|h3":-0.08,"S|volte|h4":-0.31,"S|volte|h5":-0.19,"S|volte|h6":-0.03,"S|volte|h7":0};
+// Autostart i sprint: segerprocent per spår 1-12 i sprint (6 610 lopp) och på medeldistans (16 415 lopp),
+// hela landet sedan 2018, utan spårtrappor, monté och kallblod. Källa: ATG/Travfakta 2025-08-21.
+// Används bara i formchans. Oddsen fångar redan effekten, så vinstchans lämnas orörd.
+const SPRINT_MAX = 1800;
+const SPAR_SPRINT = [9.8, 10.6, 10.1, 13.5, 14.0, 8.9, 7.0, 5.7, 5.8, 5.7, 5.5, 3.4];
+const SPAR_MEDEL = [8.5, 9.7, 9.9, 11.9, 12.6, 9.2, 8.2, 6.7, 5.7, 6.5, 6.5, 4.6];
+// Spårtabellen ovan gäller alla distanser ihop. Därför jämförs sprint med snittet av båda, viktat på antal lopp.
+const sprintJust = spar => { const i = Math.min(spar, 12) - 1, s = SPAR_SPRINT[i]; return s ? Math.log(s / ((6610 * s + 16415 * SPAR_MEDEL[i]) / 23025)) : 0; };
+
 // [etikett när faktorn drar upp, etikett när den drar ned]
 const LABEL = {postEff:['bra spår','dåligt spår'],hcp:['grunddistans','tillägg'],lEps:['högt intjänat/start','lågt intjänat/start'],lWinPct:['hög segerprocent','låg segerprocent'],l5w:['segrar senaste 5','få segrar senaste 5'],l5t3:['ofta topp-3 senaste 5','sällan topp-3 senaste 5'],lastWin:'vann senast',lastOplac:'oplacerad senast',lastGalDq:'galopp/dq senast',l5gal:['galopper senaste 5 (dold form)','felfri senaste 5'],dWin:['kusk i form','kusk ur form'],tWin:['tränare i form','tränare ur form'],recGap:['bra rekord mot fältet','sämre rekord än fältet'],age:['ung','äldre'],nPrevLog:['få starter','många starter'],age3_4:'unghäst 3–4 år',stallion:'hingst',mare:'sto',barfota:'barfota runt om',barfotaNy:'ny barfota',shoeChg:'skobyte',sulkyChg:'sulkybyte',layoff60:'vila >60 dgr',fresh8:'tät start <8 dgr',classDown:'ner i klass',classUp:'upp i klass',drvChange:'kuskbyte'};
 
 const lbl = (f, up) => Array.isArray(LABEL[f]) ? LABEL[f][up ? 0 : 1] : LABEL[f];
 // Ja/nej-faktorer förklaras bara när hästen har egenskapen
 const BIN = new Set(['lastWin','lastOplac','lastGalDq','age3_4','stallion','mare','barfota','barfotaNy','shoeChg','sulkyChg','layoff60','fresh8','classDown','classUp','drvChange']);
+const KON = new Set(['hingst', 'valack', 'sto']);
 const avr = (v, n = 1) => v == null ? null : +v.toFixed(n);
 const softmax = z => { const m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
 
@@ -44,6 +54,9 @@ function berakna(lopp, hastar) {
   const stl = /\bSTL\b|Travliga/i.test(namn), sparTrappa = /spårtrappa/i.test(namn), monte = !!lopp.monte || /mont[ée]/i.test(namn);
   const barfotaForbud = ['12', '01', '02'].includes(lopp.datum.slice(5, 7));
   const alltSkor = barfotaForbud && !lopp.utomlands;
+
+  const sprint = lopp.startmetod === 'auto' && lopp.distans <= SPRINT_MAX && !sparTrappa && !monte;
+  const just = H.map(h => sprint ? sprintJust(h.spar) : 0), justMedel = just.reduce((a, b) => a + b, 0) / just.length;
 
   const X = H.map(h => {
     const l5 = (h.senaste || []).filter(r => r.datum < lopp.datum).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 5);
@@ -65,7 +78,7 @@ function berakna(lopp, hastar) {
       lastGalDq: last ? ja(fel(last)) : null,
       dWin: h.kuskVinst ?? null, tWin: h.tranareVinst ?? null,
       rek: h.rekordSek || null, recGap: null,
-      age: h.alder ?? null, age3_4: ja(h.alder <= 4), stallion: ja(h.kon === 'hingst'), mare: ja(h.kon === 'sto'),
+      age: h.alder ?? null, age3_4: ja(h.alder <= 4), stallion: KON.has(h.kon) ? ja(h.kon === 'hingst') : null, mare: KON.has(h.kon) ? ja(h.kon === 'sto') : null,
       barfota, barfotaNy: ja(barfota && sko), shoeChg: sko, sulkyChg: ja(h.sulkybyte),
       layoff60: ja(dagar != null && dagar > 60), fresh8: ja(dagar != null && dagar < 8),
       classDown: ja(last?.forstapris && lopp.forstapris && lopp.forstapris < last.forstapris / 1.3),
@@ -79,11 +92,11 @@ function berakna(lopp, hastar) {
   // Saknade värden ersätts med loppets medel
   const feats = Object.keys(W.form.vanlig), mean = {};
   feats.forEach(f => { const v = X.map(x => x[f]).filter(v => v != null && !isNaN(v)); mean[f] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; });
-  const saknas = X.map(x => ['lEps', 'dWin', 'tWin', 'recGap', 'l5t3'].filter(f => x[f] == null || isNaN(x[f])).map(f => ({ lEps: 'intjänat', dWin: 'kuskstatistik', tWin: 'tränarstatistik', recGap: 'rekord', l5t3: 'tidigare starter' })[f]));
+  const saknas = X.map(x => ['lEps', 'dWin', 'tWin', 'recGap', 'l5t3', 'mare'].filter(f => x[f] == null || isNaN(x[f])).map(f => ({ lEps: 'intjänat', dWin: 'kuskstatistik', tWin: 'tränarstatistik', recGap: 'rekord', l5t3: 'tidigare starter', mare: 'kön' })[f]));
   X.forEach(x => feats.forEach(f => { if (x[f] == null || isNaN(x[f])) x[f] = mean[f]; }));
 
   const g = stl ? 'stl' : 'vanlig';
-  const pForm = softmax(X.map(x => feats.reduce((a, f) => a + W.form[g][f] * x[f], 0)));
+  const pForm = softmax(X.map((x, i) => just[i] + feats.reduce((a, f) => a + W.form[g][f] * x[f], 0)));
   const totSpel = H.every(h => h.spelprocent != null) ? H.reduce((a, h) => a + h.spelprocent, 0) : null;
   const spelad = totSpel > 0 ? H.map(h => 100 * h.spelprocent / totSpel) : null;
   let pOdds = null, pMkt = null, marknad = null;
@@ -101,11 +114,15 @@ function berakna(lopp, hastar) {
   if (pMkt) pOdds = softmax(X.map((x, i) => W.odds[g].mkt * Math.log(pMkt[i]) + feats.reduce((a, f) => a + W.odds[g][f] * x[f], 0)));
   else varningar.push('Varken vinnarodds eller spelprocent finns för alla hästar. Rankingen bygger på formchans.');
   if (alltSkor) varningar.push('Barfotaförbud: skor och skobyten räknas inte.');
+  const utanKon = H.filter(h => !KON.has(h.kon)).map(h => h.nr);
+  if (utanKon.length) varningar.push(`Kön saknas för nummer ${utanKon.join(', ')}. Loppets medel används.`);
+  const bakspar = sprint ? H.filter(h => h.spar >= 9).map(h => h.nr) : [];
+  if (bakspar.length) varningar.push(`Bakspår i sprint: nummer ${bakspar.join(', ')}. Svårare än på längre distans, särskilt spår 10-12.`);
   if (sparTrappa) varningar.push('Spårtrappa: spåren följer intjänade pengar. Spårtabellen gäller sämre här.');
   if (monte) varningar.push('Monté: modellen är skattad på sulkylopp och är mindre säker här.');
 
   const ranking = H.map((h, i) => {
-    const c = feats.filter(f => !BIN.has(f) || X[i][f] === 1).map(f => [f, W.form[g][f] * (X[i][f] - mean[f])]).sort((a, b) => b[1] - a[1]);
+    const c = feats.filter(f => !BIN.has(f) || X[i][f] === 1).map(f => [f, W.form[g][f] * (X[i][f] - mean[f]) + (f === 'postEff' ? just[i] - justMedel : 0)]).sort((a, b) => b[1] - a[1]);
     return {
       nr: h.nr, hast: h.hast, kusk: h.kusk, spar: h.spar, tillagg: h.tillagg || 0, odds: h.odds ?? null,
       vinstchans: pOdds && avr(100 * pOdds[i]), formchans: avr(100 * pForm[i]), marknadsChans: pMkt && avr(100 * pMkt[i]),
