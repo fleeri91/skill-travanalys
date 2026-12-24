@@ -1,0 +1,15 @@
+{
+  "name": "skill-travanalys",
+  "description": "Marketplace med plugins för travanalys åt Claude Code.",
+  "owner": {
+    "name": "Flemming Eriksson",
+    "email": "fleeri91@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "trav",
+      "source": "./plugins/trav",
+      "description": "Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) genom att väga Expressens rank mot färska odds, spelprocent och trender från ATG."
+    }
+  ]
+}

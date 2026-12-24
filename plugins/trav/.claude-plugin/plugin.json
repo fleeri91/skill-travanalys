@@ -1,0 +1,13 @@
+{
+  "name": "trav",
+  "displayName": "Travanalys",
+  "version": "0.1.0",
+  "description": "Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) genom att väga Expressens rank mot färska odds, spelprocent och trender från ATG.",
+  "author": {
+    "name": "Flemming Eriksson",
+    "email": "fleeri91@gmail.com"
+  },
+  "repository": "https://github.com/fleeri91/skill-travanalys",
+  "license": "MIT",
+  "keywords": ["trav", "v75", "atg", "betting", "sweden"]
+}

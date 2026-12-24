@@ -1,11 +1,12 @@
 # skill-travanalys
 
-En skill för Claude som analyserar en travomgång. Du ger Expressens rank, och skillen väger ihop den med färska odds, spelprocent och trender från ATG.
+En plugin-marketplace för Claude Code med pluginet `trav`, som innehåller skillen `travanalys`. Du ger Expressens rank, och skillen väger ihop den med färska odds, spelprocent och trender från ATG.
 
 ## Installera i Claude Code
 
 ```bash
-git clone https://github.com/fleeri91/skill-travanalys ~/.claude/skills/travanalys
+claude plugin marketplace add fleeri91/skill-travanalys
+claude plugin install trav@skill-travanalys
 ```
 
 ## Använda
