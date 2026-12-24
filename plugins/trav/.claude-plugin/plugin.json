@@ -9,5 +9,6 @@
   },
   "repository": "https://github.com/fleeri91/skill-travanalys",
   "license": "MIT",
-  "keywords": ["trav", "v75", "atg", "betting", "sweden"]
+  "keywords": ["trav", "v75", "atg", "betting", "sweden"],
+  "icon": "./.claude-plugin/icon.png"
 }
