@@ -1,7 +1,7 @@
 {
   "name": "trav",
   "displayName": "Travanalys",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Analysera en travomgång (V75, V85, V86, V64, V65 m.fl.) genom att väga Expressens rank mot färska odds, spelprocent och trender från ATG.",
   "author": {
     "name": "Flemming Eriksson",

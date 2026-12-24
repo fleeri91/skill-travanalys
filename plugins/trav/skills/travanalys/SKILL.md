@@ -63,7 +63,7 @@ Så fylls fälten i:
 - `rekordSek` är bästa rekordet med samma startmetod, i sekunder per kilometer (1.11,8 blir 71.8).
 - `kuskVinst` och `tranareVinst` är årets segrar delat med starter, som andel. Har kusken färre än 30 starter i år, eller tränaren färre än 20, används förra året.
 - `senaste` är de fem senaste starterna, utan strykningar och kvallopp. `plac` 0 betyder oplacerad, och `null` används vid galopp eller diskning utan placering.
-- `kon` är `hingst`, `valack` eller `sto`. `barfota` betyder utan skor både fram och bak.
+- `kon` är `hingst`, `valack` eller `sto`. Saknas uppgiften varnar skriptet. `barfota` betyder utan skor både fram och bak.
 - Saknas ett värde: skriv `null`. Skriptet ersätter det med loppets medel och listar det under `saknas`. Gissa aldrig.
 - Har kusken ändrats sedan datan hämtades, använd den kusk som står på spelsidan och hens statistik.
 
@@ -86,7 +86,7 @@ Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret r�
 | Fält | Betydelse |
 |---|---|
 | `vinstchans` | Marknaden justerad med det som den historiskt har felvärderat. Bästa skattningen, och den som rankar. |
-| `formchans` | Samma modell utan marknaden. En oberoende bedömning av hästen. |
+| `formchans` | Samma modell utan marknaden, justerad för spår i sprint. En oberoende bedömning av hästen. |
 | `marknad` | Om `vinnarodds` eller `spelprocent` användes. Skriptet byter till spelprocent när vinnarspelet är tunt. Vikterna är skattade på slutodds, så siffran är då osäkrare. |
 | `spelvarde` | Vinstchans minus spelprocent, i procentenheter |
 | `oddsvarde` | Vinstchans gånger odds. Över 1,0 tyder på en underspelad häst. |
@@ -115,6 +115,8 @@ Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret r�
 **STL och vanliga lopp** har egna vikter, och skriptet väljer själv. I STL väger form och klassbyte tyngre, medan rekord säger lite. Seger senast betyder mindre i STL. I voltstart vann hästar med 20 meters tillägg 4,8 procent, mot väntade 7,2.
 
 **Skor:** från 1 december till och med februari måste alla hästar i Sverige gå med skor. Skriptet stänger då av skofaktorerna. Presentera inte ett skobyte som en signal under den tiden. Sätt `utomlands` till true för banor utanför Sverige.
+
+**Bakspår i sprint:** i autostart på högst 1 800 meter vinner spår 9–12 tillsammans 20 procent av loppen, mot 23 procent på medeldistans. Spår 12 är svagast, medan spår 9 knappt påverkas. Skriptet justerar `formchans` för detta och varnar. `vinstchans` justeras inte, eftersom oddsen redan verkar fånga effekten. Spårtrappor, monté, voltstart och lång distans justeras inte. Justeringen bygger på publicerad statistik och är inte testad i modellen.
 
 **Spårtrappa:** spåren delas ut efter intjänade pengar, så de bästa hästarna står ofta ytterst. Tolka "dåligt spår" försiktigt.
 
