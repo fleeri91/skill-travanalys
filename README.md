@@ -1,16 +1,26 @@
 # skill-travanalys
 
-En plugin-marketplace för Claude Code med pluginet `trav`, som innehåller skillen `travanalys`. Du ger Expressens rank, och skillen väger ihop den med färska odds, spelprocent och trender från ATG.
+En skill för Claude som rankar hästarna i en travomgång hos ATG. Den räknar vinstchans med en modell skattad på 15 069 svenska lopp och visar Expressens rank och en bedömning av ledningschansen bredvid.
+
+## Innehåll
+
+| Fil | Innehåll |
+|---|---|
+| `SKILL.md` | Instruktionerna till Claude |
+| `scripts/travmodell.js` | Modellen. Körs i en flik på www.atg.se eller med Node. |
 
 ## Installera i Claude Code
 
 ```bash
-claude plugin marketplace add fleeri91/skill-travanalys
-claude plugin install trav@skill-travanalys
+git clone https://github.com/fleeri91/skill-travanalys ~/.claude/skills/travanalys
 ```
 
 ## Använda
 
-Klistra in ranken och skriv till exempel: "Analysera V75 på Solvalla 26 december."
+Skriv till exempel: "Analysera V75 på Solvalla 26 december", och klistra gärna in Expressens rank.
 
-Skillen loggar aldrig in på ATG och lägger aldrig spel. ATG:s API är inofficiellt och kan ändras. Vinstchansen utgår från oddsen. Övriga vikter är startvärden, inte backtestade.
+## Träffsäkerhet
+
+På lopp som modellen inte tränats på vann dess etta 37,6 % av STL-loppen, mot 35,4 % för favoriten. I vanliga lopp var det lika, 40,7 %.
+
+Skillen loggar aldrig in på ATG och lägger aldrig spel. ATG:s API är inofficiellt och kan ändras.
