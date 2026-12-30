@@ -98,7 +98,7 @@ Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret r�
 - **Värdehäst:** minst 5 procent vinstchans, och `oddsvarde` minst 1,10 eller `spelvarde` minst 3. Kräver att `marknad` är `vinnarodds`.
 - **Bevaka:** `formchans` minst 10 procentenheter över spelprocenten. Modellen gillar hästen, men marknaden håller inte med, och marknaden har oftast rätt.
 
-**Expressens rank** ingår inte i vinstchansen. En tipsterrank kan träffa bra på egen hand men ändå inte tillföra något utöver oddsen. Visa den bredvid och lyft fram lopp där Expressens etta inte är modellens etta. Räkna in den först när loggen har visat att den hjälper.
+**Expressens rank** ingår inte i vinstchansen. En tipsterrank kan träffa bra på egen hand men ändå inte tillföra något utöver oddsen. Visa den bredvid och lyft fram lopp där Expressens etta inte är modellens etta. Räkna inte in den i vinstchansen.
 
 **Trenden** ingår inte heller. Nämn den vid tydliga rörelser.
 
@@ -133,14 +133,10 @@ Har omgången analyserats tidigare i chatten, börja med det som har ändrats.
 
 **Var rak med osäkerheten.** På lopp som modellen inte tränats på vann dess etta 37,6 procent i STL, mot 35,4 för favoriten. I vanliga lopp var det lika, 40,7 procent. Övertaget är alltså litet. Lova inte vinst och föreslå inte insatser. Föreslå en ny körning nära start när spelet är tunt.
 
-## 6. Logga och följ upp
+## 6. Följ upp
 
-När filer kan sparas, lägg före start till en rad per häst i `logg/omgangar.csv`:
+Skapa ingen CSV-fil eller annan logg av analysen. Svaret i chatten räcker.
 
-`lopp_id, startnummer, typ, datans_klockslag, marknad, vinnarodds, spelprocent, trend, vinstchans, formchans, expressen_rank, ledningschans, placering`
-
-Fyll i `placering` efteråt och ändra aldrig siffrorna från före start. Publicera inte mappen, eftersom ranken är Expressens material. Går det inte att spara filer, ge användaren raderna som en CSV-fil.
-
-När användaren vill följa upp, hämta resultaten och jämför modellens etta, Expressens etta och spelfavoriten: antal vinnare och vinnarens plats i respektive rank. Skilj fakta från tolkning. Utan loppreferat vet du inte hur loppet kördes.
+När användaren vill följa upp, hämta resultaten och utgå från siffrorna i analysen före start, som finns i chatten eller som användaren klistrar in. Räkna inte om dem i efterhand. Jämför modellens etta, Expressens etta och spelfavoriten: antal vinnare och vinnarens plats i respektive rank. Skilj fakta från tolkning. Utan loppreferat vet du inte hur loppet kördes.
 
 Dra inga slutsatser om Expressens rank eller ledningschansen från några få omgångar. Det behövs flera hundra lopp, gärna 500–1 000, innan de kan räknas in i modellen.
