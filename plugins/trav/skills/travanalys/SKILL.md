@@ -44,7 +44,7 @@ Använd den när ett verktyg som kör JavaScript i användarens Chrome finns.
 3. Skriv en JSON-fil och kör `node scripts/travmodell.js lopp.json`. Flera lopp läggs i `{"lopp_lista": [ ... ]}`.
 
 ```json
-{"lopp": {"id": "2026-12-26_5_5", "namn": "loppets fullständiga namn", "datum": "2026-12-26",
+{"lopp": {"id": "2026-12-26_5_5", "namn": "loppets fullständiga namn", "bana": "Solvalla", "datum": "2026-12-26",
           "distans": 2140, "startmetod": "auto", "forstapris": 300000, "monte": false, "utomlands": false},
  "hastar": [{"nr": 1, "spar": 1, "tillagg": 0, "hast": "Namn", "kusk": "Namn",
    "odds": 16.98, "spelprocent": 1, "trend": -0.32, "alder": 5, "kon": "sto",
@@ -52,6 +52,7 @@ Använd den när ett verktyg som kör JavaScript i användarens Chrome finns.
    "kuskVinst": 0.02, "tranareVinst": 0.03,
    "barfota": false, "skobyte": false, "sulkybyte": false, "kuskbyte": false,
    "senaste": [{"datum": "2026-12-08", "plac": 8, "galopp": false, "disk": false, "forstapris": 40000}],
+   "banfacit": {"starter": 6, "segrar": 1, "topp3": 3, "totStarter": 40, "totTopp3": 12},
    "expressen": 3, "ledningschans": "medel", "struken": false}]}
 ```
 
@@ -63,6 +64,7 @@ Så fylls fälten i:
 - `rekordSek` är bästa rekordet med samma startmetod, i sekunder per kilometer (1.11,8 blir 71.8).
 - `kuskVinst` och `tranareVinst` är årets segrar delat med starter, som andel. Har kusken färre än 30 starter i år, eller tränaren färre än 20, används förra året.
 - `senaste` är de fem senaste starterna, utan strykningar och kvallopp. `plac` 0 betyder oplacerad, och `null` används vid galopp eller diskning utan placering.
+- `banfacit` är hästens starter, segrar och topp tre-placeringar på dagens bana och totalt, före loppet. Räkna i `horse.results.records` från `https://www.atg.se/services/racinginfo/v1/api/races/LOPP-ID/start/STARTNUMMER`, utan strykningar och kvallopp. Adressen gäller en häst i taget, så hämta minst de fem mest spelade i varje lopp. Skriv `null` för övriga.
 - `kon` är `hingst`, `valack` eller `sto`. Saknas uppgiften varnar skriptet. `barfota` betyder utan skor både fram och bak.
 - Saknas ett värde: skriv `null`. Skriptet ersätter det med loppets medel och listar det under `saknas`. Gissa aldrig.
 - Har kusken ändrats sedan datan hämtades, använd den kusk som står på spelsidan och hens statistik.
@@ -86,10 +88,11 @@ Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret r�
 | Fält | Betydelse |
 |---|---|
 | `vinstchans` | Marknaden justerad med det som den historiskt har felvärderat. Bästa skattningen, och den som rankar. |
-| `formchans` | Samma modell utan marknaden, justerad för spår i sprint. En oberoende bedömning av hästen. |
+| `formchans` | Samma modell utan marknaden, justerad för spår i sprint och banfacit. En oberoende bedömning av hästen. |
 | `marknad` | Om `vinnarodds` eller `spelprocent` användes. Skriptet byter till spelprocent när vinnarspelet är tunt. Vikterna är skattade på slutodds, så siffran är då osäkrare. |
 | `spelvarde` | Vinstchans minus spelprocent, i procentenheter |
 | `oddsvarde` | Vinstchans gånger odds. Över 1,0 tyder på en underspelad häst. |
+| `banfacit` | Hästens facit på dagens bana |
 | `plus`, `minus` | Det som drar mest upp och ner jämfört med fältet |
 | `varningar` | Ska alltid återges i svaret |
 
@@ -118,14 +121,16 @@ Ledningschansen är en bedömning och ingår **inte** i vinstchansen. Spåret r�
 
 **Bakspår i sprint:** i autostart på högst 1 800 meter vinner spår 9–12 tillsammans 20 procent av loppen, mot 23 procent på medeldistans. Spår 12 är svagast, medan spår 9 knappt påverkas. Skriptet justerar `formchans` för detta och varnar. `vinstchans` justeras inte, eftersom oddsen redan verkar fånga effekten. Spårtrappor, monté, voltstart och lång distans justeras inte. Justeringen bygger på publicerad statistik och är inte testad i modellen.
 
+**Banfacit:** vissa hästar går bättre på vissa banor, men skillnaden är liten. Testat på 88 000 starter går det att mäta utan odds, men inte när oddsen är med: hästar som trivs på banan vinner oftare, och spelarna vet redan om det. Skriptet väger därför in banfacit i `formchans` men inte i `vinstchans`. Nämn det när en häst har minst fem starter på banan och tydligt avviker, och skriv ut siffrorna. Kalla det aldrig ett övertag mot oddsen. Dra inga slutsatser av färre starter. Hemmabana och banans egna spår gav inget mätbart utöver oddsen respektive rikstabellen, så ge dem ingen egen vikt.
+
 **Spårtrappa:** spåren delas ut efter intjänade pengar, så de bästa hästarna står ofta ytterst. Tolka "dåligt spår" försiktigt.
 
 ## 5. Svara
 
 Börja med omgång, datans klockslag och en översikt:
 
-| Avd | Troligaste vinnare | Vinstchans | Spelad | Trend | Expressen | Ledning | Största hotet | Värdehäst |
-|---|---|---|---|---|---|---|---|---|
+| Avd | Troligaste vinnare | Vinstchans | Spelad | Trend | Expressen | Ledning | Banfacit | Största hotet | Värdehäst |
+|---|---|---|---|---|---|---|---|---|---|
 
 Skriv sedan två till tre meningar per avdelning: varför hästen vinner, vad som kan fälla den och hur loppet troligen körs. Ange om det är STL eller ett vanligt lopp. Avsluta med bästa spik, bästa värde, strykningar, öppnaste avdelningen, varningar och vad som saknades i datan.
 
